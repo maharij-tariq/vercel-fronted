@@ -75,11 +75,17 @@ export const ProductDetail = () => {
       <div className="max-w-5xl mx-auto bg-white rounded-lg shadow-md p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* Product Image */}
         <div>
-          <img
-            src={product.images[0]?.replace(/"/g, "")}
-            alt={product.title}
-            className="w-full h-80 object-contain rounded-lg"
-          />
+        <img
+  src={product.images?.[0]?.replace(/"/g, "").trim() || "/placeholder.png"}
+  alt={product.title}
+  className="w-full h-80 object-contain rounded-lg"
+  onError={(e) => {
+    if (!e.currentTarget.src.endsWith("/placeholder.png")) {
+      e.currentTarget.src = "/placeholder.png";
+    }
+  }}
+/>
+
         </div>
 
         {/* Product Details */}
