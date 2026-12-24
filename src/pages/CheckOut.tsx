@@ -63,50 +63,65 @@ const [address, setAddress] = useState<AddressType | null>(null);
   if (!cart) {
     return <div>Loading...</div>;
   }
-  const total = cart.items.reduce(
-    (sum: number, i: any) => sum + i.quantity * i.productId.price,
-    0,
-  );
+ const total = (cart?.items ?? []).reduce(
+  (sum: number, i: any) =>
+    sum + (Number(i?.quantity) || 0) * (Number(i?.productId?.price) || 0),
+  0,
+);
+
   const handlePlaceOrder = async () => {
-    try {
-      const token = localStorage.getItem("token");
+  try {
+    const token = localStorage.getItem("token");
 
-      const orderData = {
-        userId,
-        items: cart.items.map((item: any) => ({
-          productId:
-            typeof item.productId === "object"
-              ? item.productId._id
-              : item.productId,
-          quantity: item.quantity,
-        })),
-        totalAmount: total,
-        address: address,
-        paymentMethod: "Cash on Delivery",
-      };
+    const orderItems = (cart?.items ?? [])
+      .filter((item: any) => {
+        const pid =
+          typeof item?.productId === "object"
+            ? item?.productId?._id
+            : item?.productId;
+        return Boolean(pid);
+      })
+      .map((item: any) => ({
+        productId:
+          typeof item.productId === "object"
+            ? item.productId._id
+            : item.productId,
+        quantity: Number(item.quantity) || 1,
+      }));
 
-      console.log("Sending Order Data:", orderData);
-
-      const response = await api.post("/order/add", orderData, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      if (response.data.success) {
-        await api.delete(`/cart/clear/${userId}`);
-        localStorage.setItem("cartCount", "0");
-        window.dispatchEvent(new Event("cartUpdated"));
-        setCart({ items: [] });
-        alert("Order placed successfully!");
-        navigate("/my-orders");
-      }
-    } catch (error: any) {
-      console.log("Order Error:", error);
-      console.log("Backend Error:", error.response?.data);
-
-      alert(error.response?.data?.message || "Order failed");
+    if (!userId || orderItems.length === 0) {
+      alert("No valid items in cart to place order.");
+      return;
     }
-  };
+
+    const orderData = {
+      userId,
+      items: orderItems,
+      totalAmount: total,
+      address: address,
+      paymentMethod: "Cash on Delivery",
+    };
+    const response = await api.post("/order/add", orderData, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (response.data.success) {
+      await api.delete(`/cart/clear/${userId}`);
+      localStorage.setItem("cartCount", "0");
+      window.dispatchEvent(new Event("cartUpdated"));
+      setCart({ items: [] });
+      alert("Order placed successfully!");
+      navigate("/my-orders");
+    }
+  } catch (error: any) {
+    console.log("Order Error:", error);
+    console.log("Backend Error:", error.response?.data);
+    alert(error.response?.data?.message || "Order failed");
+  }
+};
+
   return (
     <div className="min-h-screen bg-gray-100 p-6">
       <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-md p-6">
